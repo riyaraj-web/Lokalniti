@@ -1,0 +1,29 @@
+<svg width="400" height="300" viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="400" height="300" fill="#fef3c7"/>
+  
+  <circle cx="120" cy="100" r="35" fill="#fbbf24" opacity="0.8">
+    <animate attributeName="r" values="35;38;35" dur="2s" repeatCount="indefinite"/>
+  </circle>
+  <rect x="95" y="140" width="50" height="60" rx="25" fill="#fbbf24" opacity="0.8"/>
+  
+  <circle cx="200" cy="80" r="40" fill="#f59e0b" opacity="0.9">
+    <animate attributeName="r" values="40;43;40" dur="2.2s" repeatCount="indefinite"/>
+  </circle>
+  <rect x="172" y="125" width="56" height="70" rx="28" fill="#f59e0b" opacity="0.9"/>
+  
+  <circle cx="280" cy="100" r="35" fill="#fbbf24" opacity="0.8">
+    <animate attributeName="r" values="35;38;35" dur="1.8s" repeatCount="indefinite"/>
+  </circle>
+  <rect x="255" y="140" width="50" height="60" rx="25" fill="#fbbf24" opacity="0.8"/>
+  
+  <path d="M 100 220 Q 200 180 300 220" stroke="#f59e0b" stroke-width="4" fill="none" opacity="0.6">
+    <animate attributeName="d" 
+      values="M 100 220 Q 200 180 300 220;M 100 220 Q 200 190 300 220;M 100 220 Q 200 180 300 220" 
+      dur="3s" repeatCount="indefinite"/>
+  </path>
+  
+  <circle cx="200" cy="250" r="15" fill="#ef4444">
+    <animate attributeName="r" values="15;20;15" dur="1.5s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="1;0.5;1" dur="1.5s" repeatCount="indefinite"/>
+  </circle>
+</svg>

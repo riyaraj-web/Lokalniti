@@ -1,0 +1,113 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgis/postgis:15-3.3
+    container_name: lokalniti_postgres
+    environment:
+      POSTGRES_USER: lokalniti
+      POSTGRES_PASSWORD: lokalniti_dev_pass
+      POSTGRES_DB: lokalnitidb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lokalniti -d lokalnitidb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - lokalniti_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: lokalniti_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - lokalniti_network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: lokalniti_backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://lokalniti:lokalniti_dev_pass@postgres:5432/lokalnitidb
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-lokalniti_production_secret_key_change_this}
+      
+      USE_OLLAMA_AI: ${USE_OLLAMA_AI:-true}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3}
+      
+      USE_EMAIL_OTP: ${USE_EMAIL_OTP:-true}
+      SMTP_EMAIL: ${SMTP_EMAIL:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-not_needed}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-not_needed}
+      TWILIO_SID: ${TWILIO_SID:-not_needed}
+      TWILIO_TOKEN: ${TWILIO_TOKEN:-not_needed}
+      TWILIO_PHONE: ${TWILIO_PHONE:-+1234567890}
+      
+      USE_MOCK_AI: "false"
+      USE_MOCK_SMS: "false"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - lokalniti_network
+
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: lokalniti_celery
+    environment:
+      DATABASE_URL: postgresql+asyncpg://lokalniti:lokalniti_dev_pass@postgres:5432/lokalnitidb
+      REDIS_URL: redis://redis:6379
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY}
+      TWILIO_SID: ${TWILIO_SID}
+      TWILIO_TOKEN: ${TWILIO_TOKEN}
+      TWILIO_PHONE: ${TWILIO_PHONE}
+      JWT_SECRET: ${JWT_SECRET:-dev_secret_change_in_production}
+      USE_MOCK_AI: ${USE_MOCK_AI:-true}
+      USE_MOCK_SMS: ${USE_MOCK_SMS:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    command: celery -A app.worker worker --loglevel=info --beat
+    networks:
+      - lokalniti_network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  lokalniti_network:
+    driver: bridge
